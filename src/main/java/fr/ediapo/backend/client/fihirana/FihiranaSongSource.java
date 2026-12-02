@@ -20,13 +20,15 @@ public class FihiranaSongSource implements SongSource {
 
 	private static final String RESULT_HEADING = "Resultat";
 	// The site answers HTTP 200 with this title for an unknown number.
-	private static final String NOT_FOUND_MARKER = "Cantique non trouvée";
+	private static final String NOT_FOUND_MARKER = "Cantique non trouvé";
 	// "1 - Title" for the main songbook, "FF 22 - Title" for the others.
 	private static final Pattern SONG_HEADING = Pattern
 			.compile("^(?:[A-Z]{2}\\s*)?(?<number>\\d+)\\s+-\\s+(?<title>.+)$");
 	// A line opening a numbered verse; a line before it in the block (e.g. "Salamo 23") is dropped.
 	// Three digits at most: a longer leading number is not a verse number.
 	private static final Pattern VERSE_START = Pattern.compile("^(?<number>\\d{1,3})\\.\\s+", Pattern.MULTILINE);
+	// The refrain block opens with "Fiv :" (fiverenany).
+	private static final Pattern REFRAIN_START = Pattern.compile("^Fiv\\s*:\\s*", Pattern.CASE_INSENSITIVE);
 	private static final Pattern SOURCE_LINE_BREAK = Pattern.compile("[ \\t]*\\r?\\n\\s*");
 	private static final Pattern LINE_EDGE_SPACES = Pattern.compile("[ \\t]*\\n[ \\t]*");
 	private static final Pattern BLANK_LINE = Pattern.compile("\\n\\s*\\n");
@@ -54,11 +56,12 @@ public class FihiranaSongSource implements SongSource {
 		if (!headingMatcher.matches()) {
 			throw new SongSourceUnavailableException("Unexpected song heading");
 		}
-		List<VerseDTO> verses = parseVerses(lyricsText(lyrics));
-		if (verses.isEmpty()) {
+		Lyrics parsed = parseLyrics(lyricsText(lyrics));
+		if (parsed.verses().isEmpty()) {
 			throw new SongSourceUnavailableException("Empty lyrics");
 		}
-		return new SongDTO(type, headingMatcher.group("number"), headingMatcher.group("title"), verses);
+		return new SongDTO(type, headingMatcher.group("number"), headingMatcher.group("title"),
+				parsed.refrain(), parsed.verses());
 	}
 
 	/** The block right after the "Resultat" heading; anything else on the page is ignored. */
@@ -81,30 +84,54 @@ public class FihiranaSongSource implements SongSource {
 		};
 	}
 
+	private record Lyrics(String refrain, List<VerseDTO> verses) {
+	}
+
 	/**
-	 * Numbered verses when the song has some (unnumbered blocks are then ignored); otherwise
-	 * every block is a verse, numbered in order, as in most fihirana fanampiny and antema.
+	 * Splits the lyrics into blocks (separated by a blank line), read in order:
+	 * <ul>
+	 * <li>a block opening with "Fiv :" is the refrain;</li>
+	 * <li>a block with a line opening with "n. " starts verse n (lines before it, such as
+	 * "Salamo 23", are dropped);</li>
+	 * <li>any other block is added to the last verse, or starts verse 1 when there is none yet.</li>
+	 * </ul>
+	 * A song with no numbered verse at all (most fihirana fanampiny and antema) has one verse per
+	 * block, numbered in order, so that each one stays a slide of its own.
 	 */
-	private static List<VerseDTO> parseVerses(String lyrics) {
+	private static Lyrics parseLyrics(String lyrics) {
 		List<String> blocks = BLANK_LINE.splitAsStream(lyrics.strip())
 				.map(String::strip)
 				.filter(block -> !block.isEmpty())
 				.toList();
+		boolean hasNumberedVerse = blocks.stream().anyMatch(block -> VERSE_START.matcher(block).find());
+		StringBuilder refrain = new StringBuilder();
 		List<VerseDTO> verses = new ArrayList<>();
 		for (String block : blocks) {
+			Matcher refrainMatcher = REFRAIN_START.matcher(block);
 			Matcher verseMatcher = VERSE_START.matcher(block);
-			if (verseMatcher.find()) {
+			if (refrainMatcher.lookingAt()) {
+				appendLines(refrain, block.substring(refrainMatcher.end()).strip());
+			}
+			else if (verseMatcher.find()) {
 				verses.add(new VerseDTO(Integer.parseInt(verseMatcher.group("number")),
 						block.substring(verseMatcher.end()).strip()));
 			}
+			else if (!hasNumberedVerse || verses.isEmpty()) {
+				verses.add(new VerseDTO(verses.size() + 1, block));
+			}
+			else {
+				VerseDTO last = verses.removeLast();
+				verses.add(new VerseDTO(last.number(), last.text() + "\n" + block));
+			}
 		}
-		if (!verses.isEmpty()) {
-			return verses;
+		return new Lyrics(refrain.isEmpty() ? null : refrain.toString(), verses);
+	}
+
+	private static void appendLines(StringBuilder text, String lines) {
+		if (!text.isEmpty()) {
+			text.append('\n');
 		}
-		for (int i = 0; i < blocks.size(); i++) {
-			verses.add(new VerseDTO(i + 1, blocks.get(i)));
-		}
-		return verses;
+		text.append(lines);
 	}
 
 	/**

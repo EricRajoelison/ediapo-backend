@@ -1,5 +1,7 @@
 package fr.ediapo.backend.controller;
 
+import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -47,6 +49,7 @@ class SongEndpointTest {
 				.andExpect(jsonPath("$.type").value("FIHIRANA"))
 				.andExpect(jsonPath("$.number").value("1"))
 				.andExpect(jsonPath("$.title").value("Andriananahary masina indrindra!"))
+				.andExpect(jsonPath("$.refrain").value(nullValue()))
 				.andExpect(jsonPath("$.verses.length()").value(5))
 				.andExpect(jsonPath("$.verses[0].number").value(1))
 				.andExpect(jsonPath("$.verses[0].text").value(
@@ -179,7 +182,40 @@ class SongEndpointTest {
 				.andExpect(jsonPath("$.title").value("Jehovah no Mpiandry ahy"))
 				.andExpect(jsonPath("$.verses.length()").value(7))
 				.andExpect(jsonPath("$.verses[0].number").value(1))
-				.andExpect(jsonPath("$.verses[0].text").value("Jehovah no Mpiandry ahy?\nTsy hana-java-mahory aho."));
+				.andExpect(jsonPath("$.verses[0].text").value("Jehovah no Mpiandry ahy?\nTsy hana-java-mahory aho."))
+				.andExpect(jsonPath("$.verses[6].number").value(7))
+				.andExpect(jsonPath("$.verses[6].text").value(endsWith(
+						"hitoetra ao an-tranon'i Jehovah androlava aho.\nHisaorana anie ny Ray sy ny Zanaka,\n"
+								+ "Ary ny Fanahy Masina;\nEny, hisaorana sy hankalazaina anie\n"
+								+ "Andriamanitra mandraki-zay. Amen.")));
+	}
+
+	@Test
+	void returnsTheRefrainOpenedByFivApartFromTheVerses() throws Exception {
+		when(pageClient.fetchResultPage("51")).thenReturn(fixture("song-51.html"));
+
+		mockMvc.perform(get("/api/songs/51"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.refrain").value(
+						"Moa ho faly hianao\nKa hidera ny Mpamonjy\nIzay nanavotra aina anao ?"))
+				.andExpect(jsonPath("$.verses.length()").value(5))
+				.andExpect(jsonPath("$.verses[0].number").value(1))
+				.andExpect(jsonPath("$.verses[0].text").value(
+						"Raha tonga anio ny Tompo\nAmin-kery lehibe,\nKa arahin'ny mpanompo\nSy anjely maro be !"))
+				.andExpect(jsonPath("$.verses[1].number").value(2));
+	}
+
+	@Test
+	void anUnnumberedFirstBlockStartsVerseOne() throws Exception {
+		when(pageClient.fetchResultPage("3")).thenReturn(fixture("song-3.html"));
+
+		mockMvc.perform(get("/api/songs/3"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.verses.length()").value(3))
+				.andExpect(jsonPath("$.verses[0].number").value(1))
+				.andExpect(jsonPath("$.verses[0].text").value(startsWith("Isaorana anie Andriamanitsika,\n")))
+				.andExpect(jsonPath("$.verses[1].number").value(2))
+				.andExpect(jsonPath("$.verses[2].number").value(3));
 	}
 
 	@ParameterizedTest
@@ -193,13 +229,14 @@ class SongEndpointTest {
 	}
 
 	@Test
-	void ignoresABlockWhoseVerseNumberIsAbsurdlyLarge() throws Exception {
+	void readsAnAbsurdlyLargeVerseNumberAsTextOfTheLastVerse() throws Exception {
 		when(pageClient.fetchResultPage("1")).thenReturn(fixture("huge-verse-number.html"));
 
 		mockMvc.perform(get("/api/songs/1"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.verses.length()").value(1))
-				.andExpect(jsonPath("$.verses[0].number").value(1));
+				.andExpect(jsonPath("$.verses[0].number").value(1))
+				.andExpect(jsonPath("$.verses[0].text").value("Normal verse\n99999999999999. Huge"));
 	}
 
 	@Test
