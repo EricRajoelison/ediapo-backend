@@ -13,14 +13,16 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Component
 class HttpFihiranaPageClient implements FihiranaPageClient {
 
-	private static final Duration TIMEOUT = Duration.ofSeconds(5);
-
-	private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+	private final HttpClient httpClient;
 	private final String baseUrl;
+	private final Duration timeout;
 
 	HttpFihiranaPageClient(
-			@Value("${ediapo.fihirana.base-url:https://fihirana.org/par-numero/recherche-multiple/}") String baseUrl) {
+			@Value("${ediapo.fihirana.base-url:https://fihirana.org/par-numero/recherche-multiple/}") String baseUrl,
+			@Value("${ediapo.fihirana.timeout:5s}") Duration timeout) {
 		this.baseUrl = baseUrl;
+		this.timeout = timeout;
+		this.httpClient = HttpClient.newBuilder().connectTimeout(timeout).build();
 	}
 
 	@Override
@@ -31,7 +33,7 @@ class HttpFihiranaPageClient implements FihiranaPageClient {
 				.build()
 				.toUri();
 		HttpRequest request = HttpRequest.newBuilder(uri)
-				.timeout(TIMEOUT)
+				.timeout(timeout)
 				.header("User-Agent", "ediapo-backend")
 				.GET()
 				.build();

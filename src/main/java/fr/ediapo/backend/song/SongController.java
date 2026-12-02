@@ -18,6 +18,11 @@ class SongController {
 		this.songSource = songSource;
 	}
 
+	@GetMapping({ "", "/" })
+	Song getSongWithoutNumber() {
+		throw new InvalidSongNumberException("");
+	}
+
 	@GetMapping("/{number}")
 	Song getSong(@PathVariable String number) {
 		if (!VALID_NUMBER.matcher(number).matches()) {
