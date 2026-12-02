@@ -1,0 +1,21 @@
+meta {
+  name: Chant avec refrain (n° 51)
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/songs/51
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.refrain: isString
+  res.body.verses: isArray
+}
+
+docs {
+  Le bloc qui commence par « Fiv : » est renvoyé dans refrain, sans le mot clé. Un bloc sans numéro est ajouté à la strophe précédente.
+}

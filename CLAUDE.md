@@ -40,4 +40,18 @@ Requires JDK 21 and Docker. Uses the Maven wrapper.
 - `./mvnw test` — run tests (the context test needs the database up).
 - Schema changes go in `src/main/resources/db/migration` as Flyway migrations (`V<n>__<name>.sql`); Hibernate only validates (`ddl-auto=validate`).
 
-Java package root: `fr.ediapo.backend`.
+Java package root: `fr.ediapo.backend`, packaged by layer (`controller`, `service`, `client`, `model/dto`, `exception`…): see the `spring-boot-structure` skill in `.claude/skills/`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are local markdown files under `.scratch/<feature>/` (git-ignored, not on GitHub). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context; glossary and spec live in the sibling `ediapo` repo. See `docs/agents/domain.md`.

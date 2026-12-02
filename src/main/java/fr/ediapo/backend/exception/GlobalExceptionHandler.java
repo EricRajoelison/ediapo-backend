@@ -1,0 +1,36 @@
+package fr.ediapo.backend.exception;
+
+import fr.ediapo.backend.model.dto.ErrorResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+class GlobalExceptionHandler {
+
+	@ExceptionHandler(InvalidSongNumberException.class)
+	ResponseEntity<ErrorResponse> invalidNumber() {
+		return respond(HttpStatus.BAD_REQUEST, "Numéro de chant invalide.");
+	}
+
+	@ExceptionHandler(InvalidSongTypeException.class)
+	ResponseEntity<ErrorResponse> invalidType() {
+		return respond(HttpStatus.BAD_REQUEST, "Type de chant invalide.");
+	}
+
+	@ExceptionHandler(SongNotFoundException.class)
+	ResponseEntity<ErrorResponse> notFound() {
+		return respond(HttpStatus.NOT_FOUND, "Ce chant est introuvable.");
+	}
+
+	@ExceptionHandler(SongSourceUnavailableException.class)
+	ResponseEntity<ErrorResponse> sourceUnavailable() {
+		return respond(HttpStatus.BAD_GATEWAY,
+				"La source des chants est indisponible. Réessayez plus tard ou saisissez le chant à la main.");
+	}
+
+	private static ResponseEntity<ErrorResponse> respond(HttpStatus status, String message) {
+		return ResponseEntity.status(status).body(new ErrorResponse(message));
+	}
+}

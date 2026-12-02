@@ -1,0 +1,26 @@
+meta {
+  name: Fihirana fanampiny (FF 22)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/songs/6?type=FIHIRANA_FANAMPINY
+  body: none
+  auth: none
+}
+
+params:query {
+  type: FIHIRANA_FANAMPINY
+}
+
+assert {
+  res.status: eq 200
+  res.body.type: eq "FIHIRANA_FANAMPINY"
+  res.body.number: eq "22"
+  res.body.verses: isArray
+}
+
+docs {
+  Renvoie le chant FF22. Sans strophe numérotée, chaque bloc devient une strophe numérotée dans l'ordre.
+}

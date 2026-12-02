@@ -1,0 +1,26 @@
+meta {
+  name: Antema (AN 5)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/songs/5?type=ANTEMA
+  body: none
+  auth: none
+}
+
+params:query {
+  type: ANTEMA
+}
+
+assert {
+  res.status: eq 200
+  res.body.type: eq "ANTEMA"
+  res.body.number: eq "5"
+  res.body.verses: isArray
+}
+
+docs {
+  Renvoie l'antema AN5.
+}

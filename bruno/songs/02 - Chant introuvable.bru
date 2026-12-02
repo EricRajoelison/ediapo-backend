@@ -1,0 +1,16 @@
+meta {
+  name: Chant introuvable (404)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/songs/99999
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.message: eq "Ce chant est introuvable."
+}

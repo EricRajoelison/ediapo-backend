@@ -1,0 +1,26 @@
+meta {
+  name: Chant existant (n° 1)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/songs/6?type=FIHIRANA
+  body: none
+  auth: none
+}
+
+params:query {
+  type: FIHIRANA
+}
+
+assert {
+  res.status: eq 200
+  res.body.number: eq "1"
+  res.body.title: isString
+  res.body.verses: isArray
+}
+
+docs {
+  Renvoie le chant n° 1 lu depuis fihirana.org : numéro, titre et strophes.
+}
