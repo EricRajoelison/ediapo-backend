@@ -1,0 +1,24 @@
+meta {
+  name: Strophe introuvable (404)
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/songs/427?verses=1,9
+  body: none
+  auth: none
+}
+
+params:query {
+  verses: 1,9
+}
+
+assert {
+  res.status: eq 404
+  res.body.message: eq "Cette strophe est introuvable dans ce chant."
+}
+
+docs {
+  Le chant 427 n'a que 3 strophes : fihirana.org répond « 9. Non trouvé ».
+}
