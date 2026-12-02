@@ -30,3 +30,14 @@ Copied from the `ediapo` reference repo.
 ## Three-repo layout
 
 Siblings under `eDiapo/`: `ediapo` (reference), `ediapo-backend` (this repo), `ediapo-frontend` (React, TypeScript, Vite). Claude Code works in one directory at a time: this session only touches the backend.
+
+## Commands
+
+Requires JDK 21 and Docker. Uses the Maven wrapper.
+
+- `docker compose up -d` — start local PostgreSQL (db/user/password `ediapo`, port 5432; override with `DB_URL`, `DB_USER`, `DB_PASSWORD`).
+- `./mvnw spring-boot:run` — run the API.
+- `./mvnw test` — run tests (the context test needs the database up).
+- Schema changes go in `src/main/resources/db/migration` as Flyway migrations (`V<n>__<name>.sql`); Hibernate only validates (`ddl-auto=validate`).
+
+Java package root: `fr.ediapo.backend`.
