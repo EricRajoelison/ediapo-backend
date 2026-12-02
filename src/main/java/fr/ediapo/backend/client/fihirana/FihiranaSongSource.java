@@ -3,6 +3,7 @@ package fr.ediapo.backend.client.fihirana;
 import fr.ediapo.backend.client.SongSource;
 import fr.ediapo.backend.exception.SongNotFoundException;
 import fr.ediapo.backend.exception.SongSourceUnavailableException;
+import fr.ediapo.backend.exception.VerseNotFoundException;
 import fr.ediapo.backend.model.dto.SongDTO;
 import fr.ediapo.backend.model.dto.SongType;
 import fr.ediapo.backend.model.dto.VerseDTO;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
 import org.springframework.stereotype.Component;
@@ -21,9 +23,13 @@ public class FihiranaSongSource implements SongSource {
 	private static final String RESULT_HEADING = "Resultat";
 	// The site answers HTTP 200 with this title for an unknown number.
 	private static final String NOT_FOUND_MARKER = "Cantique non trouvé";
+	// A selected verse that does not exist comes back as "9. Non trouvé", still with HTTP 200.
+	private static final String VERSE_NOT_FOUND_TEXT = "Non trouvé";
 	// "1 - Title" for the main songbook, "FF 22 - Title" for the others.
 	private static final Pattern SONG_HEADING = Pattern
 			.compile("^(?:[A-Z]{2}\\s*)?(?<number>\\d+)\\s+-\\s+(?<title>.+)$");
+	// With a verse selection the site appends it to the title: "427 - Title (1-2)".
+	private static final Pattern SELECTION_SUFFIX = Pattern.compile("\\s+\\([\\d-]+\\)$");
 	// A line opening a numbered verse; a line before it in the block (e.g. "Salamo 23") is dropped.
 	// Three digits at most: a longer leading number is not a verse number.
 	private static final Pattern VERSE_START = Pattern.compile("^(?<number>\\d{1,3})\\.\\s+", Pattern.MULTILINE);
@@ -40,9 +46,9 @@ public class FihiranaSongSource implements SongSource {
 	}
 
 	@Override
-	public SongDTO findSong(SongType type, String number) {
+	public SongDTO findSong(SongType type, String number, List<Integer> verses) {
 		String siteNumber = sitePrefix(type) + number;
-		Element result = findResultBlock(pageClient.fetchResultPage(siteNumber));
+		Element result = findResultBlock(pageClient.fetchResultPage(siteNumber + siteSelection(verses)));
 		Element heading = result.selectFirst("h4");
 		Element lyrics = result.selectFirst("blockquote");
 		if (heading == null || lyrics == null) {
@@ -60,7 +66,19 @@ public class FihiranaSongSource implements SongSource {
 		if (parsed.verses().isEmpty()) {
 			throw new SongSourceUnavailableException("Empty lyrics");
 		}
-		return new SongDTO(type, headingMatcher.group("number"), headingMatcher.group("title"),
+		if (!verses.isEmpty()) {
+			parsed.verses().stream()
+					.filter(verse -> VERSE_NOT_FOUND_TEXT.equals(verse.text()))
+					.findFirst()
+					.ifPresent(verse -> {
+						throw new VerseNotFoundException(siteNumber, verse.number());
+					});
+		}
+		String title = headingMatcher.group("title");
+		if (!verses.isEmpty()) {
+			title = SELECTION_SUFFIX.matcher(title).replaceFirst("");
+		}
+		return new SongDTO(type, headingMatcher.group("number"), title,
 				parsed.refrain(), parsed.verses());
 	}
 
@@ -72,6 +90,14 @@ public class FihiranaSongSource implements SongSource {
 				.filter(block -> block != null)
 				.findFirst()
 				.orElseThrow(() -> new SongSourceUnavailableException("No Resultat part in page"));
+	}
+
+	/** How fihirana.org writes a verse selection: ":1-3" keeps verses 1 and 3 (a list, not a range). */
+	private static String siteSelection(List<Integer> verses) {
+		if (verses.isEmpty()) {
+			return "";
+		}
+		return verses.stream().map(String::valueOf).collect(Collectors.joining("-", ":", ""));
 	}
 
 	/** How fihirana.org writes the number of a song from each songbook: FF22, AN5, TS2. */
