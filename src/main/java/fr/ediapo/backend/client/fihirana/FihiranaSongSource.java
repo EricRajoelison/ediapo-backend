@@ -1,5 +1,7 @@
 package fr.ediapo.backend.client.fihirana;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import fr.ediapo.backend.client.SongSource;
 import fr.ediapo.backend.exception.SongNotFoundException;
 import fr.ediapo.backend.exception.SongSourceUnavailableException;
@@ -7,6 +9,7 @@ import fr.ediapo.backend.exception.VerseNotFoundException;
 import fr.ediapo.backend.model.dto.SongDTO;
 import fr.ediapo.backend.model.dto.SongType;
 import fr.ediapo.backend.model.dto.VerseDTO;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -14,10 +17,13 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-/** Reads the "Resultat" part of the fihirana.org result page. */
+/** Reads the "Resultat" part of the fihirana.org result page. Replaced by the fake source in "dev". */
 @Component
+@Profile("!dev")
 public class FihiranaSongSource implements SongSource {
 
 	private static final String RESULT_HEADING = "Resultat";
@@ -39,16 +45,28 @@ public class FihiranaSongSource implements SongSource {
 	private static final Pattern LINE_EDGE_SPACES = Pattern.compile("[ \\t]*\\n[ \\t]*");
 	private static final Pattern BLANK_LINE = Pattern.compile("\\n\\s*\\n");
 
-	private final FihiranaPageClient pageClient;
+	// Upper bound on the entries kept; a key is a song number plus a verse selection.
+	private static final int CACHE_MAX_SIZE = 500;
 
-	FihiranaSongSource(FihiranaPageClient pageClient) {
+	private final FihiranaPageClient pageClient;
+	// Successful answers only: a failure is never kept, so the next request tries the site again.
+	private final Cache<String, SongDTO> cache;
+
+	FihiranaSongSource(FihiranaPageClient pageClient,
+			@Value("${ediapo.fihirana.cache-ttl:10m}") Duration cacheTtl) {
 		this.pageClient = pageClient;
+		this.cache = Caffeine.newBuilder().expireAfterWrite(cacheTtl).maximumSize(CACHE_MAX_SIZE).build();
 	}
 
+	/** Two identical requests close in time reach fihirana.org once. */
 	@Override
 	public SongDTO findSong(SongType type, String number, List<Integer> verses) {
 		String siteNumber = sitePrefix(type) + number;
-		Element result = findResultBlock(pageClient.fetchResultPage(siteNumber + siteSelection(verses)));
+		return cache.get(siteNumber + siteSelection(verses), request -> readSong(type, siteNumber, request, verses));
+	}
+
+	private SongDTO readSong(SongType type, String siteNumber, String request, List<Integer> verses) {
+		Element result = findResultBlock(pageClient.fetchResultPage(request));
 		Element heading = result.selectFirst("h4");
 		Element lyrics = result.selectFirst("blockquote");
 		if (heading == null || lyrics == null) {
