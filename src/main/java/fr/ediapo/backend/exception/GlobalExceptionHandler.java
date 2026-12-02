@@ -40,6 +40,17 @@ class GlobalExceptionHandler {
 				"La source des chants est indisponible. Réessayez plus tard ou saisissez le chant à la main.");
 	}
 
+	@ExceptionHandler(InvalidBibleLanguageException.class)
+	ResponseEntity<ErrorResponse> invalidBibleLanguage() {
+		return respond(HttpStatus.BAD_REQUEST, "Langue de Bible invalide : choisissez fr ou mg.");
+	}
+
+	@ExceptionHandler(BibleSourceUnavailableException.class)
+	ResponseEntity<ErrorResponse> bibleSourceUnavailable() {
+		return respond(HttpStatus.BAD_GATEWAY,
+				"La source des versions de la Bible est indisponible. Réessayez plus tard.");
+	}
+
 	private static ResponseEntity<ErrorResponse> respond(HttpStatus status, String message) {
 		return ResponseEntity.status(status).body(new ErrorResponse(message));
 	}

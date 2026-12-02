@@ -1,0 +1,12 @@
+{
+  "data": [
+    {
+      "id": 96,
+      "abbreviation": "BM",
+      "title": "Baiboly Malagasy",
+      "language_tag": "mg"
+    }
+  ],
+  "next_page_token": null,
+  "total_size": 2
+}

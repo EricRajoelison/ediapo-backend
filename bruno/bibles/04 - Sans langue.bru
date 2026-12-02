@@ -1,0 +1,20 @@
+meta {
+  name: Sans langue (400)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/bibles
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.message: eq "Langue de Bible invalide : choisissez fr ou mg."
+}
+
+docs {
+  Le paramètre language est obligatoire.
+}

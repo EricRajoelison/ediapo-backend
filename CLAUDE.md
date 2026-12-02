@@ -38,6 +38,7 @@ Requires JDK 21 and Docker. Uses the Maven wrapper.
 - `docker compose up -d` — start local PostgreSQL (db/user/password `ediapo`, port 5432; override with `DB_URL`, `DB_USER`, `DB_PASSWORD`).
 - `./mvnw spring-boot:run` — run the API.
 - `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` — run the API with made-up songs (`FakeSongSource`) instead of fihirana.org: no network call to the songs source (PostgreSQL is still needed).
+- YouVersion: copy `.env.dev.example` to `.env.dev` (git-ignored) and set `YOUVERSION_APP_KEY`; `/api/bibles` answers 502 without it (the `dev` profile still calls the real YouVersion API, as `SPEC.md` decides). Bruno requests are in `bruno/`.
 - `./mvnw test` — run tests (the context test needs the database up).
 - Schema changes go in `src/main/resources/db/migration` as Flyway migrations (`V<n>__<name>.sql`); Hibernate only validates (`ddl-auto=validate`).
 

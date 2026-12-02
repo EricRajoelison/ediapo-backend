@@ -1,0 +1,20 @@
+meta {
+  name: Source indisponible (502)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/bibles?language=fr
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 502
+  res.body.message: eq "La source des versions de la Bible est indisponible. Réessayez plus tard."
+}
+
+docs {
+  À lancer SANS clé YouVersion (ou avec une clé invalide) : le backend répond 502. Avec une clé valide, cette requête renvoie 200.
+}
