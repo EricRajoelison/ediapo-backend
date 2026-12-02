@@ -41,3 +41,17 @@ Requires JDK 21 and Docker. Uses the Maven wrapper.
 - Schema changes go in `src/main/resources/db/migration` as Flyway migrations (`V<n>__<name>.sql`); Hibernate only validates (`ddl-auto=validate`).
 
 Java package root: `fr.ediapo.backend`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are local markdown files under `.scratch/<feature>/` (git-ignored, not on GitHub). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context; glossary and spec live in the sibling `ediapo` repo. See `docs/agents/domain.md`.
