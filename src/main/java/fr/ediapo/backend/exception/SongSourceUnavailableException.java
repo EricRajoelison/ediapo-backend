@@ -1,4 +1,4 @@
-package fr.ediapo.backend.song;
+package fr.ediapo.backend.exception;
 
 public class SongSourceUnavailableException extends RuntimeException {
 

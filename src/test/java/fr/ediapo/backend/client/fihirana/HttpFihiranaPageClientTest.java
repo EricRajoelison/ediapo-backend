@@ -1,8 +1,9 @@
-package fr.ediapo.backend.song;
+package fr.ediapo.backend.client.fihirana;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import fr.ediapo.backend.exception.SongSourceUnavailableException;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;

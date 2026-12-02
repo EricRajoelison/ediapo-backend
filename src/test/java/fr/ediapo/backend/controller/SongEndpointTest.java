@@ -1,4 +1,4 @@
-package fr.ediapo.backend.song;
+package fr.ediapo.backend.controller;
 
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -6,6 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import fr.ediapo.backend.client.fihirana.FihiranaPageClient;
+import fr.ediapo.backend.client.fihirana.FihiranaSongSource;
+import fr.ediapo.backend.exception.SongSourceUnavailableException;
+import fr.ediapo.backend.service.SongServiceImpl;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
@@ -19,7 +23,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(SongController.class)
-@Import(FihiranaSongSource.class)
+@Import({ SongServiceImpl.class, FihiranaSongSource.class })
 class SongEndpointTest {
 
 	@Autowired

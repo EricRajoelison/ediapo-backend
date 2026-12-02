@@ -40,7 +40,7 @@ Requires JDK 21 and Docker. Uses the Maven wrapper.
 - `./mvnw test` — run tests (the context test needs the database up).
 - Schema changes go in `src/main/resources/db/migration` as Flyway migrations (`V<n>__<name>.sql`); Hibernate only validates (`ddl-auto=validate`).
 
-Java package root: `fr.ediapo.backend`.
+Java package root: `fr.ediapo.backend`, packaged by layer (`controller`, `service`, `client`, `model/dto`, `exception`…): see the `spring-boot-structure` skill in `.claude/skills/`.
 
 ## Agent skills
 

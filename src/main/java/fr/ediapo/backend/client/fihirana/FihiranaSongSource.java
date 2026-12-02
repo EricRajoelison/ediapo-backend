@@ -1,5 +1,10 @@
-package fr.ediapo.backend.song;
+package fr.ediapo.backend.client.fihirana;
 
+import fr.ediapo.backend.client.SongSource;
+import fr.ediapo.backend.exception.SongNotFoundException;
+import fr.ediapo.backend.exception.SongSourceUnavailableException;
+import fr.ediapo.backend.model.dto.SongDTO;
+import fr.ediapo.backend.model.dto.VerseDTO;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -10,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /** Reads the "Resultat" part of the fihirana.org result page. */
 @Component
-class FihiranaSongSource implements SongSource {
+public class FihiranaSongSource implements SongSource {
 
 	private static final String RESULT_HEADING = "Resultat";
 	// The site answers HTTP 200 with this title for an unknown number.
@@ -30,7 +35,7 @@ class FihiranaSongSource implements SongSource {
 	}
 
 	@Override
-	public Song findSong(String number) {
+	public SongDTO findSong(String number) {
 		Element result = findResultBlock(pageClient.fetchResultPage(number));
 		Element heading = result.selectFirst("h4");
 		Element lyrics = result.selectFirst("blockquote");
@@ -45,11 +50,11 @@ class FihiranaSongSource implements SongSource {
 		if (!headingMatcher.matches()) {
 			throw new SongSourceUnavailableException("Unexpected song heading");
 		}
-		List<Verse> verses = parseVerses(lyricsText(lyrics));
+		List<VerseDTO> verses = parseVerses(lyricsText(lyrics));
 		if (verses.isEmpty()) {
 			throw new SongSourceUnavailableException("No numbered verse found");
 		}
-		return new Song(headingMatcher.group("number"), headingMatcher.group("title"), verses);
+		return new SongDTO(headingMatcher.group("number"), headingMatcher.group("title"), verses);
 	}
 
 	/** The block right after the "Resultat" heading; anything else on the page is ignored. */
@@ -62,12 +67,12 @@ class FihiranaSongSource implements SongSource {
 				.orElseThrow(() -> new SongSourceUnavailableException("No Resultat part in page"));
 	}
 
-	private static List<Verse> parseVerses(String lyrics) {
-		List<Verse> verses = new ArrayList<>();
+	private static List<VerseDTO> parseVerses(String lyrics) {
+		List<VerseDTO> verses = new ArrayList<>();
 		for (String block : BLANK_LINE.split(lyrics.strip())) {
 			Matcher verseMatcher = VERSE_START.matcher(block.strip());
 			if (verseMatcher.matches()) {
-				verses.add(new Verse(Integer.parseInt(verseMatcher.group("number")),
+				verses.add(new VerseDTO(Integer.parseInt(verseMatcher.group("number")),
 						verseMatcher.group("text").strip()));
 			}
 		}

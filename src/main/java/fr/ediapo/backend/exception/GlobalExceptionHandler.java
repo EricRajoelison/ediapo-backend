@@ -1,12 +1,13 @@
-package fr.ediapo.backend.song;
+package fr.ediapo.backend.exception;
 
+import fr.ediapo.backend.model.dto.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice(assignableTypes = SongController.class)
-class SongExceptionHandler {
+@RestControllerAdvice
+class GlobalExceptionHandler {
 
 	@ExceptionHandler(InvalidSongNumberException.class)
 	ResponseEntity<ErrorResponse> invalidNumber() {

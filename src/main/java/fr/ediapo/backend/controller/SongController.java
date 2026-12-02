@@ -1,6 +1,10 @@
-package fr.ediapo.backend.song;
+package fr.ediapo.backend.controller;
 
+import fr.ediapo.backend.exception.InvalidSongNumberException;
+import fr.ediapo.backend.model.dto.SongDTO;
+import fr.ediapo.backend.service.SongService;
 import java.util.regex.Pattern;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -8,26 +12,26 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/songs")
-class SongController {
+public class SongController {
 
 	private static final Pattern VALID_NUMBER = Pattern.compile("[A-Za-z0-9]{1,10}");
 
-	private final SongSource songSource;
+	private final SongService songService;
 
-	SongController(SongSource songSource) {
-		this.songSource = songSource;
+	SongController(SongService songService) {
+		this.songService = songService;
 	}
 
 	@GetMapping({ "", "/" })
-	Song getSongWithoutNumber() {
+	ResponseEntity<SongDTO> getSongWithoutNumber() {
 		throw new InvalidSongNumberException("");
 	}
 
 	@GetMapping("/{number}")
-	Song getSong(@PathVariable String number) {
+	ResponseEntity<SongDTO> getSong(@PathVariable String number) {
 		if (!VALID_NUMBER.matcher(number).matches()) {
 			throw new InvalidSongNumberException(number);
 		}
-		return songSource.findSong(number);
+		return ResponseEntity.ok(songService.getSongByNumber(number));
 	}
 }
