@@ -240,6 +240,65 @@ class SongEndpointTest {
 	}
 
 	@Test
+	void returnsOnlyTheSelectedVersesWithTheTitleUnchanged() throws Exception {
+		when(pageClient.fetchResultPage("427:1-2")).thenReturn(fixture("song-427-verses-1-2.html"));
+
+		mockMvc.perform(get("/api/songs/427").param("verses", "1,2"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.number").value("427"))
+				.andExpect(jsonPath("$.title").value("Ho vavolombelonao"))
+				.andExpect(jsonPath("$.verses.length()").value(2))
+				.andExpect(jsonPath("$.verses[0].number").value(1))
+				.andExpect(jsonPath("$.verses[0].text").value(startsWith("Ho vavolombelonao\nN'aiza n'aiza no aleha\n")))
+				.andExpect(jsonPath("$.verses[1].number").value(2))
+				.andExpect(jsonPath("$.verses[1].text").value(endsWith("Alefaso, vonona aho.")));
+	}
+
+	@Test
+	void keepsATitleEndingWithANumberInBracketsWhenNoVerseIsSelected() throws Exception {
+		when(pageClient.fetchResultPage("1")).thenReturn(fixture("title-ending-with-number.html"));
+
+		mockMvc.perform(get("/api/songs/1"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("Salamo (23)"));
+	}
+
+	@Test
+	void keepsTheRefrainAndTheSnsReminderWhenVersesAreSelected() throws Exception {
+		when(pageClient.fetchResultPage("51:1-3")).thenReturn(fixture("song-51-verses-1-3.html"));
+
+		mockMvc.perform(get("/api/songs/51").param("verses", "1,3"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("Raha tonga anio ny Tompo"))
+				.andExpect(jsonPath("$.refrain").value(
+						"Moa ho faly hianao\nKa hidera ny Mpamonjy\nIzay nanavotra aina anao ?"))
+				.andExpect(jsonPath("$.verses.length()").value(2))
+				.andExpect(jsonPath("$.verses[0].number").value(1))
+				.andExpect(jsonPath("$.verses[1].number").value(3))
+				.andExpect(jsonPath("$.verses[1].text").value(endsWith(
+						"No ho faly rahatrizay !\nFiv : Moa ho faly hianao sns...")));
+	}
+
+	@Test
+	void returns404WithFrenchMessageWhenASelectedVerseDoesNotExist() throws Exception {
+		when(pageClient.fetchResultPage("427:1-9")).thenReturn(fixture("song-427-verses-1-9.html"));
+
+		mockMvc.perform(get("/api/songs/427").param("verses", "1,9"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.message").value("Cette strophe est introuvable dans ce chant."));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "0", "1-2", "1,", ",1", "1,,2", "a", "1;2", "1000", "1%2C2&x=y" })
+	void returns400WithoutCallingTheSourceWhenTheVerseSelectionIsInvalid(String verses) throws Exception {
+		mockMvc.perform(get("/api/songs/427").param("verses", verses))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Sélection de strophes invalide."));
+
+		verifyNoInteractions(pageClient);
+	}
+
+	@Test
 	void returns400WhenTheNumberIsMissing() throws Exception {
 		mockMvc.perform(get("/api/songs/"))
 				.andExpect(status().isBadRequest())

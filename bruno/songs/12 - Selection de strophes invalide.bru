@@ -1,0 +1,24 @@
+meta {
+  name: Sélection de strophes invalide (400)
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/api/songs/427?verses=1-2
+  body: none
+  auth: none
+}
+
+params:query {
+  verses: 1-2
+}
+
+assert {
+  res.status: eq 400
+  res.body.message: eq "Sélection de strophes invalide."
+}
+
+docs {
+  Format attendu : numéros de 1 à 999 séparés par des virgules (ex. 1,2). Refusé avant tout appel à fihirana.org.
+}

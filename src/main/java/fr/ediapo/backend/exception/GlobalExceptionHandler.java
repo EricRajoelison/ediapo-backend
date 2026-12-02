@@ -19,9 +19,19 @@ class GlobalExceptionHandler {
 		return respond(HttpStatus.BAD_REQUEST, "Type de chant invalide.");
 	}
 
+	@ExceptionHandler(InvalidVerseSelectionException.class)
+	ResponseEntity<ErrorResponse> invalidVerseSelection() {
+		return respond(HttpStatus.BAD_REQUEST, "Sélection de strophes invalide.");
+	}
+
 	@ExceptionHandler(SongNotFoundException.class)
 	ResponseEntity<ErrorResponse> notFound() {
 		return respond(HttpStatus.NOT_FOUND, "Ce chant est introuvable.");
+	}
+
+	@ExceptionHandler(VerseNotFoundException.class)
+	ResponseEntity<ErrorResponse> verseNotFound() {
+		return respond(HttpStatus.NOT_FOUND, "Cette strophe est introuvable dans ce chant.");
 	}
 
 	@ExceptionHandler(SongSourceUnavailableException.class)

@@ -1,0 +1,28 @@
+meta {
+  name: Strophes choisies (n° 51, strophes 1 et 3)
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/songs/51?verses=1,3
+  body: none
+  auth: none
+}
+
+params:query {
+  verses: 1,3
+}
+
+assert {
+  res.status: eq 200
+  res.body.title: eq "Raha tonga anio ny Tompo"
+  res.body.verses.length: eq 2
+  res.body.verses[0].number: eq 1
+  res.body.verses[1].number: eq 3
+  res.body.refrain: isString
+}
+
+docs {
+  verses est une liste de numéros séparés par des virgules (1,3 = strophes 1 et 3, pas une plage). Le refrain est conservé et le suffixe « (1-3) » ajouté par fihirana.org est retiré du titre.
+}
