@@ -1,0 +1,16 @@
+meta {
+  name: Sans numéro (400)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/songs
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.message: eq "Numéro de chant invalide."
+}

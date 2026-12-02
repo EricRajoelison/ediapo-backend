@@ -1,5 +1,6 @@
 package fr.ediapo.backend.controller;
 
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -43,6 +44,7 @@ class SongEndpointTest {
 
 		mockMvc.perform(get("/api/songs/1"))
 				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.type").value("FIHIRANA"))
 				.andExpect(jsonPath("$.number").value("1"))
 				.andExpect(jsonPath("$.title").value("Andriananahary masina indrindra!"))
 				.andExpect(jsonPath("$.verses.length()").value(5))
@@ -63,7 +65,7 @@ class SongEndpointTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "%20", "1,2", "1:2", "1%2F2", "abc%3Fx%3Dy", "12345678901" })
+	@ValueSource(strings = { "%20", "1,2", "1:2", "1%2F2", "abc%3Fx%3Dy", "12345678901", "FF22", "abc" })
 	void returns400WithoutCallingTheSourceWhenTheNumberIsInvalid(String number) throws Exception {
 		mockMvc.perform(get("/api/songs/" + number))
 				.andExpect(status().isBadRequest())
@@ -120,11 +122,74 @@ class SongEndpointTest {
 	}
 
 	@Test
-	void returns502InsteadOfAnEmptySongWhenNoNumberedVerseIsFound() throws Exception {
+	void numbersTheBlocksInOrderWhenNoVerseIsNumbered() throws Exception {
 		when(pageClient.fetchResultPage("1")).thenReturn(fixture("no-numbered-verse.html"));
 
 		mockMvc.perform(get("/api/songs/1"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.verses.length()").value(1))
+				.andExpect(jsonPath("$.verses[0].number").value(1))
+				.andExpect(jsonPath("$.verses[0].text").value("Texte sans strophe numérotée\ndeuxième ligne"));
+	}
+
+	@Test
+	void returns502InsteadOfAnEmptySongWhenTheLyricsAreEmpty() throws Exception {
+		when(pageClient.fetchResultPage("1")).thenReturn(fixture("empty-lyrics.html"));
+
+		mockMvc.perform(get("/api/songs/1"))
 				.andExpect(status().isBadGateway());
+	}
+
+	@Test
+	void readsAFihiranaFanampinySongWithTheFfPrefix() throws Exception {
+		when(pageClient.fetchResultPage("FF22")).thenReturn(fixture("song-ff-22.html"));
+
+		mockMvc.perform(get("/api/songs/22").param("type", "FIHIRANA_FANAMPINY"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.type").value("FIHIRANA_FANAMPINY"))
+				.andExpect(jsonPath("$.number").value("22"))
+				.andExpect(jsonPath("$.title").value("Tsy mendrika ahy"))
+				.andExpect(jsonPath("$.verses.length()").value(3))
+				.andExpect(jsonPath("$.verses[0].number").value(1))
+				.andExpect(jsonPath("$.verses[0].text").value(startsWith(
+						"Tsy mendrika ahy mpanompo\nNy atao hoe")))
+				.andExpect(jsonPath("$.verses[2].number").value(3));
+	}
+
+	@Test
+	void readsAnAntemaWithTheAnPrefix() throws Exception {
+		when(pageClient.fetchResultPage("AN5")).thenReturn(fixture("song-an-5.html"));
+
+		mockMvc.perform(get("/api/songs/5").param("type", "ANTEMA"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.type").value("ANTEMA"))
+				.andExpect(jsonPath("$.number").value("5"))
+				.andExpect(jsonPath("$.title").value("Indro ny aron'ny mandanao"))
+				.andExpect(jsonPath("$.verses.length()").value(1));
+	}
+
+	@Test
+	void readsATsantaWithTheTsPrefixKeepingTheVerseAfterAHeadingLine() throws Exception {
+		when(pageClient.fetchResultPage("TS2")).thenReturn(fixture("song-ts-2.html"));
+
+		mockMvc.perform(get("/api/songs/2").param("type", "TSANTA"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.type").value("TSANTA"))
+				.andExpect(jsonPath("$.number").value("2"))
+				.andExpect(jsonPath("$.title").value("Jehovah no Mpiandry ahy"))
+				.andExpect(jsonPath("$.verses.length()").value(7))
+				.andExpect(jsonPath("$.verses[0].number").value(1))
+				.andExpect(jsonPath("$.verses[0].text").value("Jehovah no Mpiandry ahy?\nTsy hana-java-mahory aho."));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "FF", "fihirana_fanampiny", "AUTRE" })
+	void returns400WithoutCallingTheSourceWhenTheTypeIsInvalid(String type) throws Exception {
+		mockMvc.perform(get("/api/songs/22").param("type", type))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Type de chant invalide."));
+
+		verifyNoInteractions(pageClient);
 	}
 
 	@Test

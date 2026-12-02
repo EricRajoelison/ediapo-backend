@@ -1,0 +1,20 @@
+meta {
+  name: Numéro invalide (400)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/songs/abc-def
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.message: eq "Numéro de chant invalide."
+}
+
+docs {
+  Le numéro doit faire 1 à 10 chiffres ; le recueil se donne dans le paramètre type (FF22 est refusé).
+}

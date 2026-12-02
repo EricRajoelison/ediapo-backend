@@ -2,6 +2,7 @@ package fr.ediapo.backend.service;
 
 import fr.ediapo.backend.client.SongSource;
 import fr.ediapo.backend.model.dto.SongDTO;
+import fr.ediapo.backend.model.dto.SongType;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -14,7 +15,7 @@ public class SongServiceImpl implements SongService {
 	}
 
 	@Override
-	public SongDTO getSongByNumber(String number) {
-		return songSource.findSong(number);
+	public SongDTO getSong(SongType type, String number) {
+		return songSource.findSong(type, number);
 	}
 }

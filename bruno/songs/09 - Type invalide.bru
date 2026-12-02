@@ -1,0 +1,24 @@
+meta {
+  name: Type invalide (400)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/songs/22?type=FF
+  body: none
+  auth: none
+}
+
+params:query {
+  type: FF
+}
+
+assert {
+  res.status: eq 400
+  res.body.message: eq "Type de chant invalide."
+}
+
+docs {
+  Types acceptés : FIHIRANA (par défaut), FIHIRANA_FANAMPINY, ANTEMA, TSANTA.
+}

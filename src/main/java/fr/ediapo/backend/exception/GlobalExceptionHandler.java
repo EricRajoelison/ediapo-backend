@@ -14,6 +14,11 @@ class GlobalExceptionHandler {
 		return respond(HttpStatus.BAD_REQUEST, "Numéro de chant invalide.");
 	}
 
+	@ExceptionHandler(InvalidSongTypeException.class)
+	ResponseEntity<ErrorResponse> invalidType() {
+		return respond(HttpStatus.BAD_REQUEST, "Type de chant invalide.");
+	}
+
 	@ExceptionHandler(SongNotFoundException.class)
 	ResponseEntity<ErrorResponse> notFound() {
 		return respond(HttpStatus.NOT_FOUND, "Ce chant est introuvable.");

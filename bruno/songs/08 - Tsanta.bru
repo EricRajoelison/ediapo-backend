@@ -1,0 +1,26 @@
+meta {
+  name: Tsanta (TS 2)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/songs/2?type=TSANTA
+  body: none
+  auth: none
+}
+
+params:query {
+  type: TSANTA
+}
+
+assert {
+  res.status: eq 200
+  res.body.type: eq "TSANTA"
+  res.body.number: eq "2"
+  res.body.verses: isArray
+}
+
+docs {
+  Renvoie le tsanta TS2.
+}
