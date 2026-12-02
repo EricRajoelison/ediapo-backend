@@ -22,11 +22,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(SongController.class)
 @Import({ SongServiceImpl.class, FihiranaSongSource.class })
+// Cache off: these tests reuse a number with different pages. The cache has its own test class.
+@TestPropertySource(properties = "ediapo.fihirana.cache-ttl=0s")
 class SongEndpointTest {
 
 	@Autowired
@@ -277,6 +280,17 @@ class SongEndpointTest {
 				.andExpect(jsonPath("$.verses[1].number").value(3))
 				.andExpect(jsonPath("$.verses[1].text").value(endsWith(
 						"No ho faly rahatrizay !\nFiv : Moa ho faly hianao sns...")));
+	}
+
+	@Test
+	void returnsTheSelectedVersesInTheRequestedOrder() throws Exception {
+		when(pageClient.fetchResultPage("427:2-1")).thenReturn(fixture("song-427-verses-2-1.html"));
+
+		mockMvc.perform(get("/api/songs/427").param("verses", "2,1"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("Ho vavolombelonao"))
+				.andExpect(jsonPath("$.verses[0].number").value(2))
+				.andExpect(jsonPath("$.verses[1].number").value(1));
 	}
 
 	@Test
