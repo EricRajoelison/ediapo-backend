@@ -3,6 +3,7 @@ package fr.ediapo.backend.client.youversion;
 import fr.ediapo.backend.client.BibleSource;
 import fr.ediapo.backend.exception.BibleSourceUnavailableException;
 import fr.ediapo.backend.exception.BibleVersionNotAllowedException;
+import fr.ediapo.backend.exception.PassageNotFoundException;
 import fr.ediapo.backend.model.dto.BibleVersionDTO;
 import fr.ediapo.backend.model.dto.PassageDTO;
 import fr.ediapo.backend.model.dto.PassageVerseDTO;
@@ -26,19 +27,25 @@ public class YouVersionBibleSource implements BibleSource {
 	private static final int MAX_PAGES = 20;
 	// One entry per language: far below this.
 	private static final int CACHE_MAX_SIZE = 10;
+	private static final int PASSAGE_CACHE_MAX_SIZE = 500;
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final YouVersionApiClient apiClient;
 	private final Set<Integer> allowedBibleIds;
 	// Successful answers only, by language: a failure is never kept, so the next request tries again.
 	private final Cache<String, List<BibleVersionDTO>> cache;
+	// Passages by full reference, in memory only: the text is never stored in the database.
+	private final Cache<String, PassageDTO> passageCache;
 
 	YouVersionBibleSource(YouVersionApiClient apiClient,
 			@Value("${ediapo.youversion.allowed-bible-ids:93,96}") Set<Integer> allowedBibleIds,
-			@Value("${ediapo.youversion.versions-cache-ttl:1h}") Duration cacheTtl) {
+			@Value("${ediapo.youversion.versions-cache-ttl:1h}") Duration cacheTtl,
+			@Value("${ediapo.youversion.passages-cache-ttl:10m}") Duration passagesCacheTtl) {
 		this.apiClient = apiClient;
 		this.allowedBibleIds = allowedBibleIds;
 		this.cache = Caffeine.newBuilder().expireAfterWrite(cacheTtl).maximumSize(CACHE_MAX_SIZE).build();
+		this.passageCache = Caffeine.newBuilder().expireAfterWrite(passagesCacheTtl)
+				.maximumSize(PASSAGE_CACHE_MAX_SIZE).build();
 	}
 
 	@Override
@@ -76,6 +83,18 @@ public class YouVersionBibleSource implements BibleSource {
 
 	@Override
 	public PassageDTO findPassage(int versionId, String book, int chapter, String verses) {
+		String key = versionId + "|" + book + "|" + chapter + "|" + verses;
+		return passageCache.get(key, k -> readPassage(versionId, book, chapter, verses));
+	}
+
+	@Override
+	public PassageDTO findPassage(int versionId, String book, int chapter, Integer startVerse, int endChapter,
+			Integer endVerse) {
+		String key = versionId + "|" + book + "|" + chapter + "|" + startVerse + "|" + endChapter + "|" + endVerse;
+		return passageCache.get(key, k -> readChapters(versionId, book, chapter, startVerse, endChapter, endVerse));
+	}
+
+	private JsonNode readBible(int versionId) {
 		// Licence check first: a version that is not allowed never reaches YouVersion.
 		if (!allowedBibleIds.contains(versionId)) {
 			throw new BibleVersionNotAllowedException(versionId);
@@ -84,14 +103,57 @@ public class YouVersionBibleSource implements BibleSource {
 		if (bible.path("title").asString("").isBlank()) {
 			throw new BibleSourceUnavailableException("YouVersion Bible " + versionId + " has no title");
 		}
-		String passage = book + "." + chapter + (verses == null ? "" : "." + verses);
+		return bible;
+	}
+
+	private PassageDTO readPassage(int versionId, String book, int chapter, String verses) {
+		JsonNode bible = readBible(versionId);
+		JsonNode answer = fetchPassage(versionId, book + "." + chapter + (verses == null ? "" : "." + verses));
+		return new PassageDTO(answer.path("reference").asString(), versionId, bible.path("title").asString(),
+				copyrightOf(bible), PassageHtmlParser.parse(answer.path("content").asString(), chapter));
+	}
+
+	/** One call per chapter, each whole: YouVersion refuses a range across chapters. The bounds are cut here. */
+	private PassageDTO readChapters(int versionId, String book, int chapter, Integer startVerse, int endChapter,
+			Integer endVerse) {
+		JsonNode bible = readBible(versionId);
+		List<PassageVerseDTO> verses = new ArrayList<>();
+		String bookName = null;
+		for (int current = chapter; current <= endChapter; current++) {
+			JsonNode answer = fetchPassage(versionId, book + "." + current);
+			if (bookName == null) {
+				String reference = answer.path("reference").asString();
+				int space = reference.lastIndexOf(' ');
+				bookName = space > 0 ? reference.substring(0, space) : reference;
+			}
+			List<PassageVerseDTO> chapterVerses = PassageHtmlParser.parse(answer.path("content").asString(),
+					current);
+			if (current == chapter && startVerse != null) {
+				chapterVerses = chapterVerses.stream().filter(v -> v.number() >= startVerse).toList();
+				if (chapterVerses.isEmpty() || chapterVerses.get(0).number() != startVerse) {
+					throw new PassageNotFoundException(book + "." + current + "." + startVerse);
+				}
+			}
+			if (current == endChapter && endVerse != null) {
+				chapterVerses = chapterVerses.stream().filter(v -> v.number() <= endVerse).toList();
+				if (chapterVerses.isEmpty() || chapterVerses.get(chapterVerses.size() - 1).number() != endVerse) {
+					throw new PassageNotFoundException(book + "." + current + "." + endVerse);
+				}
+			}
+			verses.addAll(chapterVerses);
+		}
+		String reference = bookName + " " + chapter + (startVerse == null ? "" : ":" + startVerse) + "-"
+				+ endChapter + (endVerse == null ? "" : ":" + endVerse);
+		return new PassageDTO(reference, versionId, bible.path("title").asString(), copyrightOf(bible),
+				List.copyOf(verses));
+	}
+
+	private JsonNode fetchPassage(int versionId, String passage) {
 		JsonNode answer = parse(apiClient.fetchPassage(versionId, passage));
 		if (!answer.path("content").isString() || !answer.path("reference").isString()) {
 			throw new BibleSourceUnavailableException("YouVersion passage answer has no content or reference");
 		}
-		List<PassageVerseDTO> parsed = PassageHtmlParser.parse(answer.path("content").asString());
-		return new PassageDTO(answer.path("reference").asString(), versionId, bible.path("title").asString(),
-				copyrightOf(bible), parsed);
+		return answer;
 	}
 
 	private static String copyrightOf(JsonNode bible) {

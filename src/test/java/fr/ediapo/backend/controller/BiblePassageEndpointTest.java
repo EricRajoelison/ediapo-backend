@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest(BibleController.class)
 @Import({ BibleServiceImpl.class, YouVersionBibleSource.class })
 @TestPropertySource(properties = { "ediapo.youversion.allowed-bible-ids=93,96",
-		"ediapo.youversion.versions-cache-ttl=0s" })
+		"ediapo.youversion.versions-cache-ttl=0s", "ediapo.youversion.passages-cache-ttl=0s" })
 class BiblePassageEndpointTest {
 
 	@Autowired

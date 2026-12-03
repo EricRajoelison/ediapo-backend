@@ -9,4 +9,7 @@ public interface BibleService {
 	List<BibleVersionDTO> getVersions(String language);
 
 	PassageDTO getPassage(int versionId, String book, int chapter, String verses);
+
+	PassageDTO getPassage(int versionId, String book, int chapter, Integer startVerse, int endChapter,
+			Integer endVerse);
 }

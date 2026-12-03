@@ -25,4 +25,18 @@ public interface BibleSource {
 	 * @throws BibleSourceUnavailableException when the source cannot be reached or answers unexpectedly
 	 */
 	PassageDTO findPassage(int versionId, String book, int chapter, String verses);
+
+	/**
+	 * Reads a passage that spans several chapters, from {@code chapter}:{@code startVerse} to
+	 * {@code endChapter}:{@code endVerse}, as one list of verses in order.
+	 *
+	 * @param book USFM code, already validated
+	 * @param startVerse first verse of the first chapter, or null for the start of that chapter
+	 * @param endVerse last verse of the last chapter, or null for the end of that chapter
+	 * @throws fr.ediapo.backend.exception.BibleVersionNotAllowedException when the version's licence is not accepted
+	 * @throws fr.ediapo.backend.exception.PassageNotFoundException when a chapter or a bound verse does not exist
+	 * @throws BibleSourceUnavailableException when the source cannot be reached or answers unexpectedly
+	 */
+	PassageDTO findPassage(int versionId, String book, int chapter, Integer startVerse, int endChapter,
+			Integer endVerse);
 }

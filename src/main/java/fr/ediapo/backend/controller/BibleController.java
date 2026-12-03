@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,10 +35,16 @@ public class BibleController {
 	private static final Pattern CHAPTER = Pattern.compile("\\d{1,3}");
 	private static final Pattern VERSES = Pattern.compile("(\\d{1,3})(?:-(\\d{1,3}))?");
 
-	private final BibleService bibleService;
+	private static final Pattern SINGLE_VERSE = Pattern.compile("\\d{1,3}");
 
-	BibleController(BibleService bibleService) {
+	private final BibleService bibleService;
+	// A bound against abuse: each chapter is one call to YouVersion.
+	private final int maxPassageChapters;
+
+	BibleController(BibleService bibleService,
+			@Value("${ediapo.youversion.max-passage-chapters:5}") int maxPassageChapters) {
 		this.bibleService = bibleService;
+		this.maxPassageChapters = maxPassageChapters;
 	}
 
 	@GetMapping
@@ -51,13 +58,20 @@ public class BibleController {
 	@GetMapping("/{versionId}/passages")
 	ResponseEntity<PassageDTO> getPassage(@PathVariable int versionId,
 			@RequestParam(required = false) String book, @RequestParam(required = false) String chapter,
-			@RequestParam(required = false) String verses) {
+			@RequestParam(required = false) String verses, @RequestParam(required = false) String endChapter,
+			@RequestParam(required = false) String endVerse) {
 		if (book == null || !USFM_BOOKS.contains(book)) {
 			throw new InvalidBibleReferenceException("book " + book);
 		}
 		if (chapter == null || !CHAPTER.matcher(chapter).matches() || Integer.parseInt(chapter) < 1
 				|| Integer.parseInt(chapter) > MAX_CHAPTER) {
 			throw new InvalidBibleReferenceException("chapter " + chapter);
+		}
+		if (endChapter != null) {
+			return getMultiChapterPassage(versionId, book, Integer.parseInt(chapter), verses, endChapter, endVerse);
+		}
+		if (endVerse != null) {
+			throw new InvalidBibleReferenceException("endVerse without endChapter");
 		}
 		if (verses != null) {
 			Matcher range = VERSES.matcher(verses);
@@ -67,5 +81,30 @@ public class BibleController {
 			}
 		}
 		return ResponseEntity.ok(bibleService.getPassage(versionId, book, Integer.parseInt(chapter), verses));
+	}
+
+	private ResponseEntity<PassageDTO> getMultiChapterPassage(int versionId, String book, int chapter,
+			String verses, String endChapter, String endVerse) {
+		if (!CHAPTER.matcher(endChapter).matches() || Integer.parseInt(endChapter) < chapter
+				|| Integer.parseInt(endChapter) > MAX_CHAPTER) {
+			throw new InvalidBibleReferenceException("endChapter " + endChapter);
+		}
+		int last = Integer.parseInt(endChapter);
+		if (last - chapter + 1 > maxPassageChapters) {
+			throw new InvalidBibleReferenceException("more than " + maxPassageChapters + " chapters");
+		}
+		// The first verse is a single number here: the range itself is what endChapter/endVerse express.
+		if (verses != null && (!SINGLE_VERSE.matcher(verses).matches() || Integer.parseInt(verses) < 1)) {
+			throw new InvalidBibleReferenceException("verses " + verses);
+		}
+		if (endVerse != null && (!SINGLE_VERSE.matcher(endVerse).matches() || Integer.parseInt(endVerse) < 1)) {
+			throw new InvalidBibleReferenceException("endVerse " + endVerse);
+		}
+		Integer start = verses == null ? null : Integer.parseInt(verses);
+		Integer end = endVerse == null ? null : Integer.parseInt(endVerse);
+		if (last == chapter && start != null && end != null && end < start) {
+			throw new InvalidBibleReferenceException("end before start");
+		}
+		return ResponseEntity.ok(bibleService.getPassage(versionId, book, chapter, start, last, end));
 	}
 }
