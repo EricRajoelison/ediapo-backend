@@ -2,7 +2,10 @@ package fr.ediapo.backend.client.youversion;
 
 import fr.ediapo.backend.client.BibleSource;
 import fr.ediapo.backend.exception.BibleSourceUnavailableException;
+import fr.ediapo.backend.exception.BibleVersionNotAllowedException;
 import fr.ediapo.backend.model.dto.BibleVersionDTO;
+import fr.ediapo.backend.model.dto.PassageDTO;
+import fr.ediapo.backend.model.dto.PassageVerseDTO;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;
@@ -69,6 +72,36 @@ public class YouVersionBibleSource implements BibleSource {
 			}
 		}
 		throw new BibleSourceUnavailableException("YouVersion Bible list has more than " + MAX_PAGES + " pages");
+	}
+
+	@Override
+	public PassageDTO findPassage(int versionId, String book, int chapter, String verses) {
+		// Licence check first: a version that is not allowed never reaches YouVersion.
+		if (!allowedBibleIds.contains(versionId)) {
+			throw new BibleVersionNotAllowedException(versionId);
+		}
+		JsonNode bible = parse(apiClient.fetchBible(versionId));
+		if (bible.path("title").asString("").isBlank()) {
+			throw new BibleSourceUnavailableException("YouVersion Bible " + versionId + " has no title");
+		}
+		String passage = book + "." + chapter + (verses == null ? "" : "." + verses);
+		JsonNode answer = parse(apiClient.fetchPassage(versionId, passage));
+		if (!answer.path("content").isString() || !answer.path("reference").isString()) {
+			throw new BibleSourceUnavailableException("YouVersion passage answer has no content or reference");
+		}
+		List<PassageVerseDTO> parsed = PassageHtmlParser.parse(answer.path("content").asString());
+		return new PassageDTO(answer.path("reference").asString(), versionId, bible.path("title").asString(),
+				copyrightOf(bible), parsed);
+	}
+
+	private static String copyrightOf(JsonNode bible) {
+		for (String field : List.of("copyright", "promotional_content")) {
+			String value = bible.path(field).asString(null);
+			if (value != null && !value.isBlank()) {
+				return value.strip();
+			}
+		}
+		return null;
 	}
 
 	private static JsonNode parse(String json) {

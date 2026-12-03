@@ -41,7 +41,8 @@ class HttpYouVersionApiClientTest {
 			calls.incrementAndGet();
 			receivedPath.set(exchange.getRequestURI().getPath());
 			receivedRawQuery.set(exchange.getRequestURI().getRawQuery());
-			receivedQuery.set(URLDecoder.decode(exchange.getRequestURI().getRawQuery(), StandardCharsets.UTF_8));
+			String rawQuery = exchange.getRequestURI().getRawQuery();
+			receivedQuery.set(rawQuery == null ? "" : URLDecoder.decode(rawQuery, StandardCharsets.UTF_8));
 			receivedKeyHeader.set(exchange.getRequestHeaders().getFirst("X-YVP-App-Key"));
 			receivedUserAgent.set(exchange.getRequestHeaders().getFirst("User-Agent"));
 			try {
@@ -122,5 +123,40 @@ class HttpYouVersionApiClientTest {
 				.hasMessageContaining("YOUVERSION_APP_KEY");
 
 		assertThat(calls.get()).isZero();
+	}
+
+	@Test
+	void asksForThePassageAsHtmlWithTheKey() {
+		assertThat(client(KEY).fetchPassage(93, "JHN.3.16-18")).isEqualTo("{\"data\":[]}");
+
+		assertThat(receivedPath.get()).isEqualTo("/v1/bibles/93/passages/JHN.3.16-18");
+		assertThat(receivedQuery.get()).isEqualTo("format=html");
+		assertThat(receivedKeyHeader.get()).isEqualTo(KEY);
+	}
+
+	@Test
+	void asksForTheDescriptionOfABible() {
+		client(KEY).fetchBible(96);
+
+		assertThat(receivedPath.get()).isEqualTo("/v1/bibles/96");
+		assertThat(receivedKeyHeader.get()).isEqualTo(KEY);
+	}
+
+	@Test
+	void aMissingPassageIsNotFoundButAMissingBibleIsUnavailable() {
+		responseStatus = 404;
+
+		assertThatThrownBy(() -> client(KEY).fetchPassage(93, "JHN.3.99"))
+				.isInstanceOf(fr.ediapo.backend.exception.PassageNotFoundException.class);
+		assertThatThrownBy(() -> client(KEY).fetchBible(93)).isInstanceOf(BibleSourceUnavailableException.class);
+	}
+
+	@Test
+	void anyOtherPassageErrorIsUnavailableWithoutLeakingTheKey() {
+		responseStatus = 429;
+
+		assertThatThrownBy(() -> client(KEY).fetchPassage(93, "JHN.3"))
+				.isInstanceOf(BibleSourceUnavailableException.class)
+				.hasMessageNotContaining(KEY);
 	}
 }

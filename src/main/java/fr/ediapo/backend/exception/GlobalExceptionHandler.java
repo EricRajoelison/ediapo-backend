@@ -45,6 +45,21 @@ class GlobalExceptionHandler {
 		return respond(HttpStatus.BAD_REQUEST, "Langue de Bible invalide : choisissez fr ou mg.");
 	}
 
+	@ExceptionHandler(InvalidBibleReferenceException.class)
+	ResponseEntity<ErrorResponse> invalidBibleReference() {
+		return respond(HttpStatus.BAD_REQUEST, "Référence biblique invalide.");
+	}
+
+	@ExceptionHandler(BibleVersionNotAllowedException.class)
+	ResponseEntity<ErrorResponse> bibleVersionNotAllowed() {
+		return respond(HttpStatus.NOT_FOUND, "Cette version de la Bible n'est pas disponible.");
+	}
+
+	@ExceptionHandler(PassageNotFoundException.class)
+	ResponseEntity<ErrorResponse> passageNotFound() {
+		return respond(HttpStatus.NOT_FOUND, "Ce passage est introuvable.");
+	}
+
 	@ExceptionHandler(BibleSourceUnavailableException.class)
 	ResponseEntity<ErrorResponse> bibleSourceUnavailable() {
 		return respond(HttpStatus.BAD_GATEWAY,

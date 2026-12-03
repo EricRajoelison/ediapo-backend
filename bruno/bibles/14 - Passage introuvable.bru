@@ -1,0 +1,20 @@
+meta {
+  name: Passage introuvable (404)
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/bibles/93/passages?book=JHN&chapter=3&verses=99
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.message: eq "Ce passage est introuvable."
+}
+
+docs {
+  YouVersion répond 404 : le verset 99 n'existe pas dans Jean 3.
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Chapitre entier (Psaumes 23)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/bibles/93/passages?book=PSA&chapter=23
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.verses.length: eq 6
+}
+
+docs {
+  Sans paramètre verses, tout le chapitre. Les lignes d'un poème sont séparées par des sauts de ligne dans text.
+}

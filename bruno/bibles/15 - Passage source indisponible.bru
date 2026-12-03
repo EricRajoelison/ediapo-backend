@@ -1,0 +1,20 @@
+meta {
+  name: Passage, source indisponible (502)
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/bibles/93/passages?book=JHN&chapter=3
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 502
+  res.body.message: eq "La source des versions de la Bible est indisponible. Réessayez plus tard."
+}
+
+docs {
+  À lancer SANS clé YouVersion : le backend répond 502.
+}
