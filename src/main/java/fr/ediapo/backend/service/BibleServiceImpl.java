@@ -24,4 +24,10 @@ public class BibleServiceImpl implements BibleService {
 	public PassageDTO getPassage(int versionId, String book, int chapter, String verses) {
 		return bibleSource.findPassage(versionId, book, chapter, verses);
 	}
+
+	@Override
+	public PassageDTO getPassage(int versionId, String book, int chapter, Integer startVerse, int endChapter,
+			Integer endVerse) {
+		return bibleSource.findPassage(versionId, book, chapter, startVerse, endChapter, endVerse);
+	}
 }

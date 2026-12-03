@@ -19,13 +19,13 @@ final class PassageHtmlParser {
 	private PassageHtmlParser() {
 	}
 
-	static List<PassageVerseDTO> parse(String html) {
+	static List<PassageVerseDTO> parse(String html, int chapter) {
 		List<Integer> numbers = new ArrayList<>();
 		List<StringBuilder> texts = new ArrayList<>();
 		walk(Jsoup.parseBodyFragment(html).body(), numbers, texts);
 		List<PassageVerseDTO> verses = new ArrayList<>();
 		for (int i = 0; i < numbers.size(); i++) {
-			verses.add(new PassageVerseDTO(numbers.get(i), clean(texts.get(i))));
+			verses.add(new PassageVerseDTO(chapter, numbers.get(i), clean(texts.get(i))));
 		}
 		if (verses.isEmpty() || verses.stream().anyMatch(v -> v.text().isEmpty())) {
 			throw new BibleSourceUnavailableException("YouVersion passage has no verse marker or an empty verse");

@@ -1,0 +1,23 @@
+meta {
+  name: Plage sur deux chapitres (Jean 14:31 à 15:2, Louis Segond)
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/bibles/93/passages?book=JHN&chapter=14&verses=31&endChapter=15&endVerse=2
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.reference: eq Jean 14:31-15:2
+  res.body.verses.length: eq 3
+  res.body.verses[0].chapter: eq 14
+  res.body.verses[2].chapter: eq 15
+}
+
+docs {
+  Un appel YouVersion par chapitre ; versets dans l'ordre, chacun avec son chapitre. Demande YOUVERSION_APP_KEY.
+}
