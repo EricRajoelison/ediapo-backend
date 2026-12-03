@@ -1,0 +1,25 @@
+meta {
+  name: Données invalides (400)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/diapos
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "titre": "",
+    "liturgie": 7,
+    "dateCulte": "2027-04-04",
+    "couleurTheme": "rouge"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.message: isString
+}

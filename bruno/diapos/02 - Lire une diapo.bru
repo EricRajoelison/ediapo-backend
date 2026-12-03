@@ -1,0 +1,20 @@
+meta {
+  name: Lire une diapo
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/diapos/{{lien}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.lien: eq {{lien}}
+}
+
+docs {
+  À lancer après « Créer une diapo ».
+}

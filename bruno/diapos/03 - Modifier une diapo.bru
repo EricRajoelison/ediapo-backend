@@ -1,0 +1,25 @@
+meta {
+  name: Modifier une diapo
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/diapos/{{lien}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "titre": "Culte de la Pentecôte",
+    "liturgie": 4,
+    "dateCulte": "2027-05-23",
+    "couleurTheme": "#FDE68A"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.couleurTexte: eq "#000000"
+}

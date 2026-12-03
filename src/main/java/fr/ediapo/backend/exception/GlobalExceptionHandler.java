@@ -3,6 +3,8 @@ package fr.ediapo.backend.exception;
 import fr.ediapo.backend.model.dto.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -64,6 +66,28 @@ class GlobalExceptionHandler {
 	ResponseEntity<ErrorResponse> bibleSourceUnavailable() {
 		return respond(HttpStatus.BAD_GATEWAY,
 				"La source des versions de la Bible est indisponible. Réessayez plus tard.");
+	}
+
+	@ExceptionHandler(DiapoNotFoundException.class)
+	ResponseEntity<ErrorResponse> diapoNotFound() {
+		return respond(HttpStatus.NOT_FOUND, "Cette diapo est introuvable.");
+	}
+
+	/** The first violated rule wins; its message is the French text declared on the request record. */
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	ResponseEntity<ErrorResponse> invalidRequest(MethodArgumentNotValidException exception) {
+		String message = exception.getBindingResult().getAllErrors().stream()
+				.map(error -> error.getDefaultMessage())
+				.sorted()
+				.findFirst()
+				.orElse("Les données envoyées sont invalides.");
+		return respond(HttpStatus.BAD_REQUEST, message);
+	}
+
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	ResponseEntity<ErrorResponse> unreadableBody() {
+		return respond(HttpStatus.BAD_REQUEST,
+				"Les données envoyées sont illisibles : vérifiez le format (par exemple la date AAAA-MM-JJ).");
 	}
 
 	private static ResponseEntity<ErrorResponse> respond(HttpStatus status, String message) {
