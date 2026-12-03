@@ -1,0 +1,20 @@
+meta {
+  name: Livre inconnu (400)
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/bibles/93/passages?book=XXX&chapter=3
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.message: eq "Référence biblique invalide."
+}
+
+docs {
+  Code USFM hors des 66 livres : refusé avant tout appel à YouVersion.
+}

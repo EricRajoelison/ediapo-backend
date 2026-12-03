@@ -2,6 +2,7 @@ package fr.ediapo.backend.service;
 
 import fr.ediapo.backend.client.BibleSource;
 import fr.ediapo.backend.model.dto.BibleVersionDTO;
+import fr.ediapo.backend.model.dto.PassageDTO;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -17,5 +18,10 @@ public class BibleServiceImpl implements BibleService {
 	@Override
 	public List<BibleVersionDTO> getVersions(String language) {
 		return bibleSource.findVersions(language);
+	}
+
+	@Override
+	public PassageDTO getPassage(int versionId, String book, int chapter, String verses) {
+		return bibleSource.findPassage(versionId, book, chapter, verses);
 	}
 }

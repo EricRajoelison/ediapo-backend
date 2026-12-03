@@ -1,0 +1,21 @@
+meta {
+  name: Passage malgache (Jaona 3:16-18)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/bibles/96/passages?book=JHN&chapter=3&verses=16-18
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.reference: eq Jaona 3:16-18
+  res.body.verses.length: eq 3
+}
+
+docs {
+  Baiboly Malagasy : les caractères spéciaux (’) sont conservés.
+}

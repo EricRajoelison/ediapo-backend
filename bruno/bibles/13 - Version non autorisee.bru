@@ -1,0 +1,20 @@
+meta {
+  name: Version hors liste blanche (404)
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/bibles/1/passages?book=JHN&chapter=3
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.message: eq "Cette version de la Bible n'est pas disponible."
+}
+
+docs {
+  Seules les versions de la liste blanche (93, 96) sont servies ; aucun appel à YouVersion.
+}

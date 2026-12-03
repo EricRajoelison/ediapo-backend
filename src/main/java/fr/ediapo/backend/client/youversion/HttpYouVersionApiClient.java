@@ -1,6 +1,7 @@
 package fr.ediapo.backend.client.youversion;
 
 import fr.ediapo.backend.exception.BibleSourceUnavailableException;
+import fr.ediapo.backend.exception.PassageNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -50,10 +51,26 @@ class HttpYouVersionApiClient implements YouVersionApiClient {
 			uri.queryParam("page_token", "{pageToken}");
 			variables.put("pageToken", pageToken);
 		}
-		return get(uri.encode().buildAndExpand(variables).toUri());
+		return get(uri.encode().buildAndExpand(variables).toUri(), null);
 	}
 
-	private String get(URI uri) {
+	@Override
+	public String fetchBible(int bibleId) {
+		return get(URI.create(baseUrl + "/bibles/" + bibleId), null);
+	}
+
+	@Override
+	public String fetchPassage(int bibleId, String passage) {
+		URI uri = UriComponentsBuilder.fromUriString(baseUrl + "/bibles/{bibleId}/passages/{passage}")
+				.queryParam("format", "html")
+				.encode()
+				.buildAndExpand(bibleId, passage)
+				.toUri();
+		return get(uri, passage);
+	}
+
+	/** @param notFoundPassage when not null, a 404 means this passage does not exist instead of "unavailable" */
+	private String get(URI uri, String notFoundPassage) {
 		HttpRequest request = HttpRequest.newBuilder(uri)
 				.timeout(timeout)
 				.header("User-Agent", "ediapo-backend")
@@ -63,6 +80,9 @@ class HttpYouVersionApiClient implements YouVersionApiClient {
 				.build();
 		try {
 			HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+			if (response.statusCode() == 404 && notFoundPassage != null) {
+				throw new PassageNotFoundException(notFoundPassage);
+			}
 			if (response.statusCode() != 200) {
 				throw new BibleSourceUnavailableException("YouVersion answered HTTP " + response.statusCode());
 			}

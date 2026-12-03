@@ -1,0 +1,20 @@
+meta {
+  name: Chapitre invalide (400)
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/bibles/93/passages?book=JHN&chapter=0
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.message: eq "Référence biblique invalide."
+}
+
+docs {
+  Le chapitre doit être un entier entre 1 et 150.
+}

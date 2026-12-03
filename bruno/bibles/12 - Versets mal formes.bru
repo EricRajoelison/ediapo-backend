@@ -1,0 +1,20 @@
+meta {
+  name: Versets mal formés (400)
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/api/bibles/93/passages?book=JHN&chapter=3&verses=18-16
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.message: eq "Référence biblique invalide."
+}
+
+docs {
+  Format n ou n-m avec n <= m.
+}

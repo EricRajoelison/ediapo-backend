@@ -1,0 +1,21 @@
+meta {
+  name: Verset seul (Jean 3:16)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/bibles/93/passages?book=JHN&chapter=3&verses=16
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.verses.length: eq 1
+  res.body.verses[0].number: eq 16
+}
+
+docs {
+  Un seul verset.
+}
