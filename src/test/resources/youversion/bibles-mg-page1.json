@@ -1,0 +1,12 @@
+{
+  "data": [
+    {
+      "id": 7,
+      "abbreviation": "XXX",
+      "title": "Not allowed",
+      "language_tag": "mg"
+    }
+  ],
+  "next_page_token": "page-2",
+  "total_size": 2
+}

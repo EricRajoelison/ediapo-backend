@@ -1,0 +1,24 @@
+{
+  "data": [
+    {
+      "id": 12,
+      "abbreviation": "OTH",
+      "title": "Some other French Bible",
+      "localized_title": "Une autre Bible",
+      "localized_abbreviation": "AUT",
+      "language_tag": "fr",
+      "copyright": "© Someone"
+    },
+    {
+      "id": 93,
+      "abbreviation": "LSG",
+      "title": "Louis Segond 1910",
+      "localized_title": "Louis Segond 1910",
+      "localized_abbreviation": "LSG",
+      "language_tag": "fr",
+      "copyright": "Public domain"
+    }
+  ],
+  "next_page_token": null,
+  "total_size": 2
+}

@@ -34,3 +34,6 @@ build/
 
 # Local issue tracker (not pushed to GitHub)
 .scratch/
+
+# Local secrets (YouVersion app key): never committed
+.env.dev

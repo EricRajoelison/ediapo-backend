@@ -1,0 +1,22 @@
+meta {
+  name: Versions malgaches (Baiboly Malagasy)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/bibles?language=mg
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+  res.body[0].id: eq 96
+  res.body[0].language: eq mg
+}
+
+docs {
+  Liste les versions malgaches autorisées (id 96 attendu). Demande YOUVERSION_APP_KEY dans .env.dev.
+}

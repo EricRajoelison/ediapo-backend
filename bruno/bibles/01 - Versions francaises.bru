@@ -1,0 +1,22 @@
+meta {
+  name: Versions françaises (Louis Segond)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/bibles?language=fr
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+  res.body[0].id: eq 93
+  res.body[0].language: eq fr
+}
+
+docs {
+  Liste les versions françaises autorisées (id 93 attendu). Demande YOUVERSION_APP_KEY dans .env.dev.
+}
