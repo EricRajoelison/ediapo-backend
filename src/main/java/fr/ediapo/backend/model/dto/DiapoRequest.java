@@ -22,4 +22,12 @@ public record DiapoRequest(
 		@NotNull(message = "La couleur du thème est obligatoire.")
 		@Pattern(regexp = "#[0-9A-Fa-f]{6}", message = "La couleur du thème doit être au format #RRGGBB.")
 		String couleurTheme) {
+
+	// String.strip() keeps non-breaking spaces (U+00A0), so strip every Unicode space/control character ourselves.
+	private static final java.util.regex.Pattern EDGE_SPACES = java.util.regex.Pattern.compile("^[\\p{Z}\\s\\p{Cc}]+|[\\p{Z}\\s\\p{Cc}]+$");
+
+	/** Strips the title before validation, so a title made only of (Unicode) spaces is refused. */
+	public DiapoRequest {
+		titre = titre == null ? null : EDGE_SPACES.matcher(titre).replaceAll("");
+	}
 }

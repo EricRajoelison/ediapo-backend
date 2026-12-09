@@ -27,7 +27,7 @@ class DiapoServiceImpl implements DiapoService {
 	@Override
 	@Transactional
 	public DiapoDTO create(DiapoRequest request) {
-		Diapo diapo = new Diapo(newLink(), request.titre().strip(), request.liturgie(), request.dateCulte(),
+		Diapo diapo = new Diapo(newLink(), request.titre(), request.liturgie(), request.dateCulte(),
 				request.couleurTheme().toUpperCase());
 		return DiapoMapper.toDto(repository.save(diapo));
 	}
@@ -42,7 +42,7 @@ class DiapoServiceImpl implements DiapoService {
 	@Transactional
 	public DiapoDTO update(String lien, DiapoRequest request) {
 		Diapo diapo = find(lien);
-		diapo.update(request.titre().strip(), request.liturgie(), request.dateCulte(),
+		diapo.update(request.titre(), request.liturgie(), request.dateCulte(),
 				request.couleurTheme().toUpperCase());
 		return DiapoMapper.toDto(repository.save(diapo));
 	}

@@ -63,10 +63,11 @@ class DiapoEndpointTest {
 				.andExpect(jsonPath("$.etapes", hasSize(0)));
 	}
 
-	@Test
-	void emptyTitleIsRefusedInFrench() throws Exception {
+	@ParameterizedTest
+	@ValueSource(strings = { "   ", "\\u2003", "\\u00A0\\u2003" })
+	void emptyTitleIsRefusedInFrench(String titre) throws Exception {
 		mockMvc.perform(post("/api/diapos").contentType(MediaType.APPLICATION_JSON)
-				.content(body("   ", 1, "2027-04-04", "#1E3A8A")))
+				.content(body(titre, 1, "2027-04-04", "#1E3A8A")))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.message").value("Le titre est obligatoire."));
 	}
