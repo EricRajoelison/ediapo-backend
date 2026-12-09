@@ -73,6 +73,42 @@ class GlobalExceptionHandler {
 		return respond(HttpStatus.NOT_FOUND, "Cette diapo est introuvable.");
 	}
 
+	@ExceptionHandler(EtapeNotFoundException.class)
+	ResponseEntity<ErrorResponse> etapeNotFound() {
+		return respond(HttpStatus.NOT_FOUND, "Cette étape est introuvable.");
+	}
+
+	@ExceptionHandler(InvalidEtapeTypeException.class)
+	ResponseEntity<ErrorResponse> invalidEtapeType() {
+		return respond(HttpStatus.BAD_REQUEST, "Ce type d'étape est inconnu.");
+	}
+
+	@ExceptionHandler(EtapeTypeNotAvailableException.class)
+	ResponseEntity<ErrorResponse> etapeTypeNotAvailable() {
+		return respond(HttpStatus.BAD_REQUEST, "Ce type d'étape n'est pas encore disponible.");
+	}
+
+	@ExceptionHandler(InvalidEtapePositionException.class)
+	ResponseEntity<ErrorResponse> invalidEtapePosition() {
+		return respond(HttpStatus.BAD_REQUEST, "La position de l'étape est invalide.");
+	}
+
+	@ExceptionHandler(InvalidEtapeOrderException.class)
+	ResponseEntity<ErrorResponse> invalidEtapeOrder() {
+		return respond(HttpStatus.BAD_REQUEST,
+				"La liste d'étapes doit contenir exactement toutes les étapes de la diapo, une seule fois.");
+	}
+
+	@ExceptionHandler(InvalidEtapeContentException.class)
+	ResponseEntity<ErrorResponse> invalidEtapeContent(InvalidEtapeContentException exception) {
+		String message = switch (exception.getField()) {
+			case TEXTE -> "Le texte de l'étape est obligatoire.";
+			case TITRE -> "Le titre de l'étape est obligatoire.";
+			case PUCES -> "L'indicateur de liste à puces doit être vrai ou faux.";
+		};
+		return respond(HttpStatus.BAD_REQUEST, message);
+	}
+
 	/** The first violated rule wins; its message is the French text declared on the request record. */
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	ResponseEntity<ErrorResponse> invalidRequest(MethodArgumentNotValidException exception) {
