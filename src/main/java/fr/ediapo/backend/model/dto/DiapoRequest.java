@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import fr.ediapo.backend.util.TextUtil;
 import java.time.LocalDate;
 
 /** Body to create or fully replace the fields of a diapo. Messages are user-facing French. */
@@ -23,11 +24,8 @@ public record DiapoRequest(
 		@Pattern(regexp = "#[0-9A-Fa-f]{6}", message = "La couleur du thème doit être au format #RRGGBB.")
 		String couleurTheme) {
 
-	// String.strip() keeps non-breaking spaces (U+00A0), so strip every Unicode space/control character ourselves.
-	private static final java.util.regex.Pattern EDGE_SPACES = java.util.regex.Pattern.compile("^[\\p{Z}\\s\\p{Cc}]+|[\\p{Z}\\s\\p{Cc}]+$");
-
 	/** Strips the title before validation, so a title made only of (Unicode) spaces is refused. */
 	public DiapoRequest {
-		titre = titre == null ? null : EDGE_SPACES.matcher(titre).replaceAll("");
+		titre = titre == null ? null : TextUtil.stripEdges(titre);
 	}
 }
