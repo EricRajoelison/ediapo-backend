@@ -1,0 +1,16 @@
+meta {
+  name: Lien inconnu (404)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/diapos/lien-inconnu
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.message: eq "Cette diapo est introuvable."
+}
