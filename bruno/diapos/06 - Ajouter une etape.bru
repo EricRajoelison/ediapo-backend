@@ -1,0 +1,32 @@
+meta {
+  name: Ajouter une étape
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/diapos/{{lien}}/etapes
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "priere",
+    "contenu": { "texte": "Notre Père qui es aux cieux…" }
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.position: isNumber
+}
+
+script:post-response {
+  bru.setVar("etapeId", res.body.id);
+}
+
+docs {
+  Types disponibles : declaration-foi, priere (texte), nouvelles (texte, puces), slide-libre (titre, texte).
+  `position` (1 à n+1) est optionnelle : à la fin par défaut.
+}

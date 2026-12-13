@@ -11,5 +11,5 @@ public record DiapoDTO(
 		LocalDate dateCulte,
 		String couleurTheme,
 		String couleurTexte,
-		List<Object> etapes) {
+		List<EtapeDTO> etapes) {
 }

@@ -1,0 +1,15 @@
+meta {
+  name: Supprimer une étape
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/api/diapos/{{lien}}/etapes/{{etapeId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 204
+}

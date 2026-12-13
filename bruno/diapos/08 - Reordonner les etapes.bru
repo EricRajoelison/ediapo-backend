@@ -1,0 +1,23 @@
+meta {
+  name: Réordonner les étapes
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/api/diapos/{{lien}}/etapes/ordre
+  body: json
+  auth: none
+}
+
+body:json {
+  { "etapes": ["{{etapeId}}"] }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Envoyer la liste complète des identifiants d'étapes dans le nouvel ordre ; sinon 400.
+}

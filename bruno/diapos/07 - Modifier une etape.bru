@@ -1,0 +1,19 @@
+meta {
+  name: Modifier une étape
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/api/diapos/{{lien}}/etapes/{{etapeId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "contenu": { "texte": "Texte corrigé" } }
+}
+
+assert {
+  res.status: eq 200
+}
