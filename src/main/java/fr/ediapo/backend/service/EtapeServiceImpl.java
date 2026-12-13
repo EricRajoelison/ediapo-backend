@@ -1,5 +1,6 @@
 package fr.ediapo.backend.service;
 
+import fr.ediapo.backend.client.SongSource;
 import fr.ediapo.backend.exception.DiapoNotFoundException;
 import fr.ediapo.backend.exception.EtapeNotFoundException;
 import fr.ediapo.backend.exception.EtapeTypeNotAvailableException;
@@ -20,14 +21,20 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 class EtapeServiceImpl implements EtapeService {
 
-	private final DiapoRepository repository;
+	private static final JsonMapper JSON = JsonMapper.builder().build();
 
-	EtapeServiceImpl(DiapoRepository repository) {
+	private final DiapoRepository repository;
+	private final SongSource songSource;
+
+	EtapeServiceImpl(DiapoRepository repository, SongSource songSource) {
 		this.repository = repository;
+		this.songSource = songSource;
 	}
 
 	@Override
@@ -35,7 +42,8 @@ class EtapeServiceImpl implements EtapeService {
 	public EtapeDTO add(String lien, EtapeRequest request) {
 		Diapo diapo = findDiapo(lien);
 		EtapeType type = requireAvailableType(request.type());
-		String contenu = EtapeContentValidator.validate(type, request.contenu()).toString();
+		String contenu = type == EtapeType.CHANT ? copySong(request.contenu())
+				: EtapeContentValidator.validate(type, request.contenu()).toString();
 		Etape etape;
 		try {
 			etape = diapo.addEtape(type.code(), contenu, request.position());
@@ -52,7 +60,10 @@ class EtapeServiceImpl implements EtapeService {
 	public EtapeDTO updateContent(String lien, String etapeId, EtapeContentRequest request) {
 		Etape etape = findEtape(findDiapo(lien), etapeId);
 		EtapeType type = EtapeType.fromCode(etape.getType()).orElseThrow();
-		etape.setContenu(EtapeContentValidator.validate(type, request.contenu()).toString());
+		JsonNode edited = type == EtapeType.CHANT
+				? ChantEtapeContent.withEditedVerses(JSON.readTree(etape.getContenu()), request.contenu())
+				: EtapeContentValidator.validate(type, request.contenu());
+		etape.setContenu(edited.toString());
 		return DiapoMapper.toDto(etape);
 	}
 
@@ -83,6 +94,13 @@ class EtapeServiceImpl implements EtapeService {
 			throw new InvalidEtapeOrderException(e.getMessage());
 		}
 		return DiapoMapper.toDto(diapo);
+	}
+
+	/** Reads the song from the source once, now, and returns the content to store. */
+	private String copySong(JsonNode request) {
+		ChantEtapeContent.Selection selection = ChantEtapeContent.parseSelection(request);
+		return ChantEtapeContent.copyOf(songSource.findSong(selection.type(), selection.number(), selection.verses()))
+				.toString();
 	}
 
 	private static EtapeType requireAvailableType(String code) {
