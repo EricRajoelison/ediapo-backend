@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /** The closed list of étape types. {@code available} is false for types delivered by later tickets. */
 public enum EtapeType {
-	CHANT("chant", false),
+	CHANT("chant", true),
 	LECTURE_BIBLIQUE("lecture-biblique", false),
 	DECLARATION_FOI("declaration-foi", true),
 	PRIERE("priere", true),

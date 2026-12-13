@@ -291,7 +291,7 @@ class EtapeEndpointTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "chant", "lecture-biblique", "image" })
+	@ValueSource(strings = { "lecture-biblique", "image" })
 	void typesDeliveredByLaterTicketsAreNotYetAccepted(String type) throws Exception {
 		String lien = newDiapo();
 

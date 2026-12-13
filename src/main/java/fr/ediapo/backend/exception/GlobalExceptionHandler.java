@@ -105,6 +105,7 @@ class GlobalExceptionHandler {
 			case TEXTE -> "Le texte de l'étape est obligatoire.";
 			case TITRE -> "Le titre de l'étape est obligatoire.";
 			case PUCES -> "L'indicateur de liste à puces doit être vrai ou faux.";
+			case STROPHES -> "Les strophes de l'étape sont invalides.";
 		};
 		return respond(HttpStatus.BAD_REQUEST, message);
 	}
